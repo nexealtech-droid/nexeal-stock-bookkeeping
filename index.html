@@ -1,44 +1,378 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nexeal Tech — Stock Bookkeeping</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nexeal Tech — Stock Bookkeeping</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>:root{--navy:#102b50;--orange:#f28c28;--bg:#f4f6fa;--ink:#18243a;--muted:#68758a;--line:#e3e8f0}*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui;background:var(--bg);color:var(--ink)}header{background:var(--navy);color:#fff;padding:18px 22px;font-weight:800}header span{color:var(--orange)}main{max-width:1000px;margin:24px auto;padding:0 15px}.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}input,button{font:inherit;padding:11px;border-radius:8px}input{border:1px solid #d6deea;width:100%;margin:7px 0}button{border:0;background:var(--orange);color:#fff;font-weight:700;cursor:pointer;margin:5px 4px 5px 0}.secondary{background:var(--navy)}.muted{color:var(--muted)}.hidden{display:none}table{border-collapse:collapse;width:100%;overflow:auto}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}.status{padding:10px;background:#fff1e3;border-radius:8px;margin:10px 0}.wrap{overflow:auto}</style></head>
-<body><header>NEXEAL <span>TECH</span> <small style="display:block;color:#cbd5e4;font-weight:500">PLAY TECH, START LIVING · Stock Bookkeeping</small></header><main>
-<section id="login" class="panel"><h2>Sign in</h2><p class="muted">Use the email and password already registered in Supabase Auth.</p><input id="email" type="email" placeholder="Email address" value="nexealtech@gmail.com"><input id="password" type="password" placeholder="Password"><button id="signIn">Sign in</button><div id="loginMsg" class="status">Connect to your Nexeal Supabase project.</div></section>
-<section id="app" class="hidden"><div class="panel"><h2 id="welcome">Nexeal Stock</h2><p id="roleText" class="muted"></p><button id="refresh" class="secondary">Refresh inventory</button><button id="signOut">Sign out</button><div id="msg" class="status"></div></div>
-<div id="registerPanel" class="panel hidden"><h3>Register New Laptop</h3><p class="muted">This form uses the secure register_laptop_stock function. Purchase cost is intentionally excluded and remains owner-only.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px"><label>Brand<input id="stockBrand" placeholder="e.g. HP" required></label><label>Model<input id="stockModel" placeholder="e.g. EliteBook 840 G8" required></label><label>Specifications<input id="stockSpecs" placeholder="CPU, RAM, SSD, screen"></label><label>Supplier<input id="stockSupplier" placeholder="Supplier name"></label><label>Selling price (₦)<input id="stockPrice" type="number" min="0.01" step="0.01" placeholder="e.g. 350000" required></label></div><button id="registerStock">Register laptop</button><div id="registerMsg" class="status">Complete the fields to register stock.</div></div>
-<div class="panel"><h3>Laptop Inventory</h3><p class="muted">The owner view may show financial columns. Staff view intentionally omits purchase cost.</p><div class="wrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></div>
-<div id="expensePanels" class="hidden">
-<div id="laptopExpensePanel" class="panel"><h3>Record Laptop Expense</h3><label>Select laptop<select id="laptopExpenseLaptop" required><option value="">Choose laptop</option></select></label><label>Expense description<input id="laptopExpenseDescription" placeholder="e.g. RAM upgrade, SSD or repair" required></label><label>Expense amount (₦)<input id="laptopExpenseAmount" type="number" min="0.01" step="0.01" placeholder="e.g. 15000" required></label><label>Expense date<input id="laptopExpenseDate" type="date"></label><button id="recordLaptopExpense">Save Laptop Expense</button><div id="laptopExpenseMsg" class="status"></div></div>
-<div id="businessExpensePanel" class="panel"><h3>Record General Business Expense</h3><label>Expense description<input id="businessExpenseDescription" placeholder="e.g. Electricity, transport or maintenance" required></label><label>Expense amount (₦)<input id="businessExpenseAmount" type="number" min="0.01" step="0.01" placeholder="e.g. 10000" required></label><label>Expense date<input id="businessExpenseDate" type="date"></label><button id="recordBusinessExpense">Save Business Expense</button><div id="businessExpenseMsg" class="status"></div></div>
+<style>
+:root{--navy:#102b50;--orange:#f28c28;--bg:#f4f6fa;--ink:#18243a;--muted:#68758a;--line:#e3e8f0}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:18px 22px;font-weight:800}
+header span{color:var(--orange)}
+main{max-width:1000px;margin:24px auto;padding:0 15px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+input,button,select{font:inherit;padding:11px;border-radius:8px}
+input,select{border:1px solid #d6deea;width:100%;margin:7px 0}
+button{border:0;background:var(--orange);color:#fff;font-weight:700;cursor:pointer;margin:5px 4px 5px 0}
+.secondary{background:var(--navy)}
+.muted{color:var(--muted)}
+.hidden{display:none}
+table{border-collapse:collapse;width:100%;overflow:auto}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+.status{padding:10px;background:#fff1e3;border-radius:8px;margin:10px 0}
+.wrap{overflow:auto}
+</style>
+</head>
+<body>
+
+<header>NEXEAL <span>TECH</span>
+<small style="display:block;color:#cbd5e4;font-weight:500">PLAY TECH, START LIVING · Stock Bookkeeping</small>
+</header>
+
+<main>
+
+<section id="login" class="panel">
+<h2>Sign in</h2>
+<p class="muted">Use the email and password already registered in Supabase Auth.</p>
+<input id="email" type="email" placeholder="Email address" value="nexealtech@gmail.com">
+<input id="password" type="password" placeholder="Password">
+<button id="signIn">Sign in</button>
+<div id="loginMsg" class="status">Connect to your Nexeal Supabase project.</div>
+</section>
+
+<section id="app" class="hidden">
+
+<div class="panel">
+<h2 id="welcome">Nexeal Stock</h2>
+<p id="roleText" class="muted"></p>
+<button id="refresh" class="secondary">Refresh inventory</button>
+<button id="signOut">Sign out</button>
+<div id="msg" class="status"></div>
 </div>
-<div id="ownerPanel" class="panel hidden"><h3>Owner Financial Snapshot</h3><p class="muted">This section queries the owner-only financial view; visibility is also controlled by database policies.</p><div class="wrap"><table><thead><tr><th>Stock code</th><th>Model</th><th>Purchase cost</th><th>Selling price</th><th>Set purchase cost</th></tr></thead><tbody id="ownerRows"></tbody></table></div></div></section>
-</main><script>
+
+<div id="registerPanel" class="panel hidden">
+<h3>Register New Laptop</h3>
+<p class="muted">Purchase cost is intentionally excluded and remains owner-only.</p>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">
+<label>Brand<input id="stockBrand" placeholder="e.g. HP" required></label>
+<label>Model<input id="stockModel" placeholder="e.g. EliteBook 840 G8" required></label>
+<label>Specifications<input id="stockSpecs" placeholder="CPU, RAM, SSD, screen"></label>
+<label>Supplier<input id="stockSupplier" placeholder="Supplier name"></label>
+<label>Selling price (₦)<input id="stockPrice" type="number" min="0.01" step="0.01" placeholder="e.g. 350000" required></label>
+</div>
+
+<button id="registerStock">Register laptop</button>
+<div id="registerMsg" class="status">Complete the fields to register stock.</div>
+</div>
+
+<div class="panel">
+<h3>Laptop Inventory</h3>
+<p class="muted">Staff view intentionally omits purchase cost.</p>
+<div class="wrap">
+<table>
+<thead id="thead"></thead>
+<tbody id="tbody"></tbody>
+</table>
+</div>
+</div>
+
+<div id="expensePanels" class="hidden">
+
+<div id="laptopExpensePanel" class="panel">
+<h3>Record Laptop Expense</h3>
+
+<label>Select Laptop
+<select id="laptopExpenseLaptop" required>
+<option value="">Choose laptop</option>
+</select>
+</label>
+
+<label>Expense description
+<input id="laptopExpenseDescription" placeholder="e.g. RAM upgrade, SSD or repair" required>
+</label>
+
+<label>Expense amount (₦)
+<input id="laptopExpenseAmount" type="number" min="0.01" step="0.01" placeholder="e.g. 15000" required>
+</label>
+
+<label>Expense date
+<input id="laptopExpenseDate" type="date">
+</label>
+
+<button id="recordLaptopExpense">Save Laptop Expense</button>
+<div id="laptopExpenseMsg" class="status"></div>
+</div>
+
+<div id="businessExpensePanel" class="panel">
+<h3>Record General Business Expense</h3>
+
+<label>Expense description
+<input id="businessExpenseDescription" placeholder="e.g. Electricity, transport or maintenance" required>
+</label>
+
+<label>Expense amount (₦)
+<input id="businessExpenseAmount" type="number" min="0.01" step="0.01" placeholder="e.g. 10000" required>
+</label>
+
+<label>Expense date
+<input id="businessExpenseDate" type="date">
+</label>
+
+<button id="recordBusinessExpense">Save Business Expense</button>
+<div id="businessExpenseMsg" class="status"></div>
+</div>
+
+</div>
+
+<div id="ownerPanel" class="panel hidden">
+<h3>Owner Financial Snapshot</h3>
+<p class="muted">Owner-only financial view.</p>
+
+<div class="wrap">
+<table>
+<thead>
+<tr>
+<th>Stock code</th>
+<th>Model</th>
+<th>Purchase cost</th>
+<th>Selling price</th>
+<th>Set purchase cost</th>
+</tr>
+</thead>
+<tbody id="ownerRows"></tbody>
+</table>
+</div>
+</div>
+
+</section>
+</main>
+
+<script>
 const SUPABASE_URL='https://ympvbwylclbjmrkgkodc.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_7mAG4mNq13BIB3fpewW2Zw_yeC-r95p';
-const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const $=id=>document.getElementById(id);const na=v=>v==null?'—':String(v);
-$('signIn').onclick=async()=>{ $('loginMsg').textContent='Signing in…'; const {data,error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}); if(error){$('loginMsg').textContent=error.message;return;} await loadApp(data.user);};
-$('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('signIn').click()});
-async function loadApp(user){$('login').classList.add('hidden');$('app').classList.remove('hidden');$('msg').textContent='Loading profile and inventory…';const {data:profile,error:pe}=await client.from('profiles').select('full_name,role').eq('id',user.id).maybeSingle();if(pe||!profile){$('msg').textContent='Could not load profile. Verify the profile row and permissions in Supabase.';return;} const owner=profile.role==='owner';const canRegister=['owner','manager','store_staff'].includes(profile.role);$('welcome').textContent='Welcome, '+(profile.full_name||user.email);$('roleText').textContent='Signed in role: '+profile.role;$('ownerPanel').classList.toggle('hidden',!owner);$('registerPanel').classList.toggle('hidden',!canRegister);
-const canExpense=['owner','manager','sales_staff','store_staff'].includes(profile.role);$('expensePanels').classList.toggle('hidden',!canExpense);const view=owner?'owner_laptop_financials':'staff_laptop_inventory';const {data:rows,error}=await client.from(view).select('*').order('stock_code',{ascending:true});if(error){$('msg').textContent='Inventory view error: '+error.message+' — check view grants and policies.';return;}const laptopSelect=$('laptopExpenseLaptop');laptopSelect.innerHTML='<option value="">Choose laptop</option>';(rows||[]).filter(r=>(r.status||'in_stock')==='in_stock'&&r.id).forEach(r=>{const opt=document.createElement('option');opt.value=r.id;opt.textContent=(r.stock_code||'Laptop')+' — '+(r.model||r.brand||'');laptopSelect.appendChild(opt);});const cols=rows?.length?Object.keys(rows[0]):[];$('thead').innerHTML='<tr>'+cols.map(c=>'<th>'+escapeHtml(c.replaceAll('_',' '))+'</th>').join('')+'</tr>';$('tbody').innerHTML=(rows||[]).map(r=>'<tr>'+cols.map(c=>'<td>'+escapeHtml(na(r[c]))+'</td>').join('')+'</tr>').join('')||'<tr><td>No inventory records yet.</td></tr>';
-if(owner){const {data:f,error:fe}=await client.from('owner_laptop_financials').select('id,stock_code,model,purchase_cost,selling_price').order('stock_code');$('ownerRows').innerHTML=error||fe?'<tr><td colspan="5">Could not load owner financials: '+escapeHtml(fe?.message||'Unknown error')+'</td></tr>':(f||[]).map(r=>'<tr><td>'+escapeHtml(na(r.stock_code))+'</td><td>'+escapeHtml(na(r.model))+'</td><td>'+escapeHtml(na(r.purchase_cost))+'</td><td>'+escapeHtml(na(r.selling_price))+'</td><td><input type="number" min="0" step="0.01" id="cost-'+escapeHtml(r.id)+'" placeholder="Purchase cost ₦" style="min-width:130px"><button onclick="savePurchaseCost(\''+escapeHtml(r.id)+'\')">Save cost</button></td></tr>').join('')||'<tr><td colspan="5">No financial records.</td></tr>';}
-$('msg').textContent='Inventory loaded.';}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-$('registerStock').onclick=async()=>{const brand=$('stockBrand').value.trim(),model=$('stockModel').value.trim(),specs=$('stockSpecs').value.trim(),supplier=$('stockSupplier').value.trim(),price=Number($('stockPrice').value);const out=$('registerMsg');if(!brand||!model||!Number.isFinite(price)||price<=0){out.textContent='Please enter a brand, model, and selling price greater than zero.';return;}const {data,error}=await client.rpc('register_laptop_stock',{p_brand:brand,p_model:model,p_specifications:specs||null,p_supplier:supplier||null,p_selling_price:price});if(error){out.textContent='Registration failed: '+error.message;return;}const result=Array.isArray(data)?data[0]:data;out.textContent='Laptop registered. Stock code: '+(result?.new_stock_code||'returned successfully')+' · ID: '+(result?.new_laptop_id||'');$('stockBrand').value='';$('stockModel').value='';$('stockSpecs').value='';$('stockSupplier').value='';$('stockPrice').value='';const {data:{user}}=await client.auth.getUser();if(user)await loadApp(user);};
 
-$('recordLaptopExpense').onclick=async()=>{const laptopId=$('laptopExpenseLaptop').value;const description=$('laptopExpenseDescription').value.trim();const amount=Number($('laptopExpenseAmount').value);const date=$('laptopExpenseDate').value||new Date().toISOString().slice(0,10);const msg=$('laptopExpenseMsg');if(!laptopId||!description||!Number.isFinite(amount)||amount<=0){msg.textContent='Select a laptop and enter a valid description and amount.';return;}msg.textContent='Saving laptop expense…';const {error}=await client.rpc('add_laptop_expense',{p_laptop_id:laptopId,p_description:description,p_amount:amount,p_expense_date:date});if(error){msg.textContent='Error: '+error.message;return;}msg.textContent='Laptop expense saved successfully.';$('laptopExpenseDescription').value='';$('laptopExpenseAmount').value='';};
-$('recordBusinessExpense').onclick=async()=>{const description=$('businessExpenseDescription').value.trim();const amount=Number($('businessExpenseAmount').value);const date=$('businessExpenseDate').value||new Date().toISOString().slice(0,10);const msg=$('businessExpenseMsg');if(!description||!Number.isFinite(amount)||amount<=0){msg.textContent='Enter a valid description and amount.';return;}msg.textContent='Saving business expense…';const {error}=await client.rpc('add_business_expense',{p_description:description,p_amount:amount,p_expense_date:date});if(error){msg.textContent='Error: '+error.message;return;}msg.textContent='Business expense saved successfully.';$('businessExpenseDescription').value='';$('businessExpenseAmount').value='';};
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+const na=v=>v==null?'—':String(v);
+
+$('signIn').onclick=async()=>{
+$('loginMsg').textContent='Signing in…';
+const {data,error}=await client.auth.signInWithPassword({
+email:$('email').value.trim(),
+password:$('password').value
+});
+if(error){$('loginMsg').textContent=error.message;return;}
+await loadApp(data.user);
+};
+
+$('password').addEventListener('keydown',e=>{
+if(e.key==='Enter')$('signIn').click()
+});
+
+async function loadApp(user){
+$('login').classList.add('hidden');
+$('app').classList.remove('hidden');
+$('msg').textContent='Loading profile and inventory…';
+
+const {data:profile,error:pe}=await client.from('profiles')
+.select('full_name,role').eq('id',user.id).maybeSingle();
+
+if(pe||!profile){
+$('msg').textContent='Could not load profile. Verify the profile row and permissions in Supabase.';
+return;
+}
+
+const owner=profile.role==='owner';
+const canRegister=['owner','manager','store_staff'].includes(profile.role);
+
+$('welcome').textContent='Welcome, '+(profile.full_name||user.email);
+$('roleText').textContent='Signed in role: '+profile.role;
+
+$('ownerPanel').classList.toggle('hidden',!owner);
+$('registerPanel').classList.toggle('hidden',!canRegister);
+
+const canExpense=['owner','manager','sales_staff','store_staff'].includes(profile.role);
+$('expensePanels').classList.toggle('hidden',!canExpense);
+
+const view=owner?'owner_laptop_financials':'staff_laptop_inventory';
+
+const {data:rows,error}=await client.from(view).select('*').order('stock_code',{ascending:true});
+
+if(error){
+$('msg').textContent='Inventory view error: '+error.message+' — check view grants and policies.';
+return;
+}
+
+const laptopSelect=$('laptopExpenseLaptop');
+laptopSelect.innerHTML='<option value="">Choose laptop</option>';
+
+(rows||[]).filter(r=>(r.status||'in_stock')==='in_stock'&&r.id).forEach(r=>{
+const opt=document.createElement('option');
+opt.value=r.id;
+opt.textContent=(r.stock_code||'Laptop')+' — '+(r.model||r.brand||'');
+laptopSelect.appendChild(opt);
+});
+
+const cols=rows?.length?Object.keys(rows[0]):[];
+
+$('thead').innerHTML='<tr>'+cols.map(c=>'<th>'+escapeHtml(c.replaceAll('_',' '))+'</th>').join('')+'</tr>';
+
+$('tbody').innerHTML=(rows||[]).map(r=>'<tr>'+cols.map(c=>'<td>'+escapeHtml(na(r[c]))+'</td>').join('')+'</tr>').join('')||'<tr><td>No inventory records yet.</td></tr>';
+
+if(owner){
+const {data:f,error:fe}=await client.from('owner_laptop_financials')
+.select('id,stock_code,model,purchase_cost,selling_price')
+.order('stock_code');
+
+$('ownerRows').innerHTML=error||fe?
+'<tr><td colspan="5">Could not load owner financials: '+escapeHtml(fe?.message||'Unknown error')+'</td></tr>':
+(f||[]).map(r=>'<tr><td>'+escapeHtml(na(r.stock_code))+'</td><td>'+escapeHtml(na(r.model))+'</td><td>'+escapeHtml(na(r.purchase_cost))+'</td><td>'+escapeHtml(na(r.selling_price))+'</td><td><input type="number" min="0" step="0.01" id="cost-'+escapeHtml(r.id)+'" placeholder="Purchase cost ₦" style="min-width:130px"><button onclick="savePurchaseCost(\''+escapeHtml(r.id)+'\')">Save cost</button></td></tr>').join('')||'<tr><td colspan="5">No financial records.</td></tr>';
+}
+
+$('msg').textContent='Inventory loaded.';
+}
+
+function escapeHtml(s){
+return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+$('registerStock').onclick=async()=>{
+const brand=$('stockBrand').value.trim();
+const model=$('stockModel').value.trim();
+const specs=$('stockSpecs').value.trim();
+const supplier=$('stockSupplier').value.trim();
+const price=Number($('stockPrice').value);
+const out=$('registerMsg');
+
+if(!brand||!model||!Number.isFinite(price)||price<=0){
+out.textContent='Please enter a brand, model, and selling price greater than zero.';
+return;
+}
+
+const {data,error}=await client.rpc('register_laptop_stock',{
+p_brand:brand,
+p_model:model,
+p_specifications:specs||null,
+p_supplier:supplier||null,
+p_selling_price:price
+});
+
+if(error){out.textContent='Registration failed: '+error.message;return;}
+
+const result=Array.isArray(data)?data[0]:data;
+out.textContent='Laptop registered. Stock code: '+(result?.new_stock_code||'returned successfully')+' · ID: '+(result?.new_laptop_id||'');
+
+$('stockBrand').value='';
+$('stockModel').value='';
+$('stockSpecs').value='';
+$('stockSupplier').value='';
+$('stockPrice').value='';
+
+const {data:{user}}=await client.auth.getUser();
+if(user)await loadApp(user);
+};
+
+$('recordLaptopExpense').onclick=async()=>{
+const laptopId=$('laptopExpenseLaptop').value;
+const description=$('laptopExpenseDescription').value.trim();
+const amount=Number($('laptopExpenseAmount').value);
+const date=$('laptopExpenseDate').value||new Date().toISOString().slice(0,10);
+const msg=$('laptopExpenseMsg');
+
+if(!laptopId||!description||!Number.isFinite(amount)||amount<=0){
+msg.textContent='Select a laptop and enter a valid description and amount.';
+return;
+}
+
+msg.textContent='Saving laptop expense…';
+
+const {error}=await client.rpc('add_laptop_expense',{
+p_laptop_id:laptopId,
+p_description:description,
+p_amount:amount,
+p_expense_date:date
+});
+
+if(error){msg.textContent='Error: '+error.message;return;}
+
+msg.textContent='Laptop expense saved successfully.';
+$('laptopExpenseDescription').value='';
+$('laptopExpenseAmount').value='';
+};
+
+$('recordBusinessExpense').onclick=async()=>{
+const description=$('businessExpenseDescription').value.trim();
+const amount=Number($('businessExpenseAmount').value);
+const date=$('businessExpenseDate').value||new Date().toISOString().slice(0,10);
+const msg=$('businessExpenseMsg');
+
+if(!description||!Number.isFinite(amount)||amount<=0){
+msg.textContent='Enter a valid description and amount.';
+return;
+}
+
+msg.textContent='Saving business expense…';
+
+const {error}=await client.rpc('add_business_expense',{
+p_description:description,
+p_amount:amount,
+p_expense_date:date
+});
+
+if(error){msg.textContent='Error: '+error.message;return;}
+
+msg.textContent='Business expense saved successfully.';
+$('businessExpenseDescription').value='';
+$('businessExpenseAmount').value='';
+};
 
 window.savePurchaseCost=async function(laptopId){
- const field=$('cost-'+laptopId);const cost=Number(field?.value);const feedback=$('msg');
- if(!field||!Number.isFinite(cost)||cost<0){feedback.textContent='Enter a valid purchase cost (zero or more).';return;}
- feedback.textContent='Saving owner purchase cost…';
- const {data,error}=await client.rpc('set_laptop_purchase_cost',{p_laptop_id:laptopId,p_purchase_cost:cost});
- if(error){feedback.textContent='Purchase cost update failed: '+error.message;return;}
- feedback.textContent='Purchase cost saved for this laptop.';
- const {data:{user}}=await client.auth.getUser();if(user)await loadApp(user);
+const field=$('cost-'+laptopId);
+const cost=Number(field?.value);
+const feedback=$('msg');
+
+if(!field||!Number.isFinite(cost)||cost<0){
+feedback.textContent='Enter a valid purchase cost (zero or more).';
+return;
+}
+
+feedback.textContent='Saving owner purchase cost…';
+
+const {data,error}=await client.rpc('set_laptop_purchase_cost',{
+p_laptop_id:laptopId,
+p_purchase_cost:cost
+});
+
+if(error){feedback.textContent='Purchase cost update failed: '+error.message;return;}
+
+feedback.textContent='Purchase cost saved for this laptop.';
+
+const {data:{user}}=await client.auth.getUser();
+if(user)await loadApp(user);
 };
-$('refresh').onclick=async()=>{const {data:{user}}=await client.auth.getUser();if(user)await loadApp(user)};$('signOut').onclick=async()=>{await client.auth.signOut();$('app').classList.add('hidden');$('login').classList.remove('hidden');$('loginMsg').textContent='Signed out.'};
-const today=new Date().toISOString().slice(0,10);$('laptopExpenseDate').value=today;$('businessExpenseDate').value=today;
-client.auth.getSession().then(({data})=>{if(data.session)loadApp(data.session.user)});
-</script></body></html>
+
+$('refresh').onclick=async()=>{
+const {data:{user}}=await client.auth.getUser();
+if(user)await loadApp(user)
+};
+
+$('signOut').onclick=async()=>{
+await client.auth.signOut();
+$('app').classList.add('hidden');
+$('login').classList.remove('hidden');
+$('loginMsg').textContent='Signed out.';
+};
+
+const today=new Date().toISOString().slice(0,10);
+$('laptopExpenseDate').value=today;
+$('businessExpenseDate').value=today;
+
+client.auth.getSession().then(({data})=>{
+if(data.session)loadApp(data.session.user)
+});
+</script>
+</body>
+</html>
